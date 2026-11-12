@@ -433,14 +433,16 @@ params: dict                            # serviceKey 제외
 uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
 
 # 개발 환경 분리
-- 환경변수 파일을 개발용과 배포용으로 나눔 (둘 다 git에 올리지 않음)
-  - `.env.dev`: 개발용 (개발 DB, 테스트 DB 주소 포함)
+- 환경변수 파일을 개발용, 배포용, 테스트용으로 나눔 (모두 git에 올리지 않음)
+  - `.env.dev`: 개발용 (개발 DB)
   - `.env.prod`: 배포용 (배포 DB)
-  - 환경변수 `APP_ENV`(dev | prod, 기본값 dev)로 읽을 파일을 선택
-- DB도 용도별로 나눔
-  - 개발 DB: 로컬에서 서버를 띄워 확인할 때 사용 (`DATABASE_URL`)
-  - 테스트 DB: pytest 전용, 테스트마다 비우고 다시 채움 (`TEST_DATABASE_URL`)
-  - 배포 DB: `.env.prod`의 `DATABASE_URL`
+  - `.env.test`: pytest 전용 (테스트 DB)
+  - 환경변수 `APP_ENV`(dev | prod | test, 기본값 dev)로 읽을 파일을 선택
+  - pytest 실행 시 `tests/conftest.py`에서 `APP_ENV=test`로 고정
+- DB도 용도별로 나누고, 어느 DB를 쓸지는 각 파일의 `DATABASE_URL` 하나로 정함
+  - 개발 DB: 로컬에서 서버를 띄워 확인할 때 사용 (`.env.dev`)
+  - 테스트 DB: pytest 전용, 테스트마다 비우고 다시 채움 (`.env.test`)
+  - 배포 DB: 배포 서버에서 사용 (`.env.prod`)
 
 # API
 
@@ -612,6 +614,7 @@ festa-box/
 ├── uv.lock
 ├── .env.dev
 ├── .env.prod
+├── .env.test
 ├── README.md
 ├── CLAUDE.md
 ├── comment_guide.py
@@ -678,7 +681,7 @@ uv 프로젝트 설정과 환경변수 예시를 모아두는 곳
 |---|---|---|
 | pyproject.toml | 의존성(fastapi, sqlalchemy, httpx, bcrypt 등)과 프로젝트 메타데이터 | `uv sync`, `uv run` |
 | uv.lock | 의존성 버전 고정 | `uv sync` |
-| .env.dev / .env.prod | 개발용/배포용 환경변수 (APP_ENV, DATABASE_URL, TEST_DATABASE_URL(dev만), TOURAPI_SERVICE_KEY, ADMIN_PASSWORD_HASH, SYNC_YEAR_RANGE) | core/config.py, git에 올리지 않음 |
+| .env.dev / .env.prod / .env.test | 개발용/배포용/테스트용 환경변수 (DATABASE_URL, TOURAPI_SERVICE_KEY, ADMIN_PASSWORD_HASH, SYNC_YEAR_RANGE) | core/config.py, git에 올리지 않음 |
 | README.md | 이 문서 | - |
 | CLAUDE.md | Claude Code 작업 규칙 | - |
 | comment_guide.py | 주석 작성 양식 | 모든 .py 파일 작성 시 참고 |
@@ -695,7 +698,7 @@ FastAPI 서버 코드 전체
 
 | 파일 | 역할 | 사용처 |
 |---|---|---|
-| config.py | APP_ENV에 따라 `.env.dev` 또는 `.env.prod`를 읽어 설정 객체로 제공, 필수값 누락 시 CONFIG_ERROR | 거의 모든 모듈 |
+| config.py | APP_ENV에 따라 `.env.dev`, `.env.prod`, `.env.test` 중 하나를 읽어 설정 객체로 제공, 필수값 누락 시 CONFIG_ERROR | 거의 모든 모듈 |
 | error_codes.py | Error 섹션의 내부 코드와 HTTP 상태, 기본 메시지 정의 | errors.py, tourapi/client.py, services/ |
 | errors.py | AppError 클래스, AppError/검증 오류/미처리 예외를 ErrorRes로 바꾸는 exception handler | main.py에서 등록, 각 계층에서 raise |
 | auth.py | `X-Admin-Password` 헤더를 ADMIN_PASSWORD_HASH와 비교하는 dependency (OAuth2 + JWT 도입 시 이 파일만 교체) | api/routes/admin.py |
@@ -789,7 +792,7 @@ Client 화면 (html5, css, js). main.py가 정적 파일로 서빙
 | run_sync.py | 동기화 실행 진입점. DEFERRED 작업이 오늘 실행 대상이면 이어서 처리, 아니면 수요일일 때 WEEKLY 동기화 실행 | OS 스케줄러(cron 등)로 매일 1회 실행 |
 
 ## tests/
-src/app/ 구조를 그대로 따라 테스트 파일 배치 (예: tests/services/test_sync_service.py). TourAPI는 실제 호출하지 않고 응답을 고정값으로 대체, DB는 테스트 DB(TEST_DATABASE_URL)만 사용
+src/app/ 구조를 그대로 따라 테스트 파일 배치 (예: tests/services/test_sync_service.py). TourAPI는 실제 호출하지 않고 응답을 고정값으로 대체, DB는 테스트 DB(`.env.test`의 DATABASE_URL)만 사용. `conftest.py`에서 APP_ENV=test로 고정
 
 # TourAPI 참고용
 
@@ -930,7 +933,7 @@ lDongSignguNm   # 시군구이름
 ## 1단계: 프로젝트 세팅
 - 기술 스택: uv + fastapi, postgresql, pydantic, sqlalchemy, pytest
 - 의존성 추가 (fastapi, sqlalchemy, psycopg, httpx, pydantic-settings, bcrypt, pytest)
-- 개발 환경 분리: `.env.dev`, `.env.prod`, 테스트 DB와 배포 DB 분리 (개발 환경 분리 섹션 참고)
+- 개발 환경 분리: `.env.dev`, `.env.prod`, `.env.test`로 개발/배포/테스트 DB 분리 (개발 환경 분리 섹션 참고)
 - `core/config.py`: APP_ENV에 따라 환경변수 파일 선택
 - `db/session.py`로 PostgreSQL 연결
 - `main.py`에 헬스체크 엔드포인트 하나만 두고 실행 확인

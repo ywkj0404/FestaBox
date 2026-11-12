@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 @pytest.fixture(scope="module")
 def app() -> FastAPI:
     from festa_box.main import app
-    print("==== fastapi test ====")
     return app
 
 @pytest.fixture(scope="module")
