@@ -15,6 +15,9 @@ from typing import Literal
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from festa_box.core.error_codes import ErrorCode
+from festa_box.core.errors import AppError
+
 # 프로젝트 루트 (src/festa_box/core/config.py 기준 세 단계 위)
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
@@ -47,8 +50,9 @@ def get_app_env() -> str:
     """
     app_env = os.getenv("APP_ENV", "dev").strip().lower()
     if app_env not in APP_ENVS:
-        raise RuntimeError(
-            f"CONFIG_ERROR: APP_ENV는 {APP_ENVS} 중 하나여야 합니다 (현재: {app_env})"
+        raise AppError(
+            ErrorCode.CONFIG_ERROR,
+            f"APP_ENV는 {APP_ENVS} 중 하나여야 합니다 (현재: {app_env})",
         )
     return app_env
 
@@ -63,14 +67,15 @@ def get_settings() -> Settings:
     env_file = ROOT_DIR / f".env.{app_env}"    # 읽을 환경변수 파일 경로
 
     if not env_file.exists():
-        raise RuntimeError(f"CONFIG_ERROR: 환경변수 파일이 없습니다 ({env_file})")
+        raise AppError(ErrorCode.CONFIG_ERROR, f"환경변수 파일이 없습니다 ({env_file})")
 
     # OS 환경변수가 .env 파일 값보다 우선 적용됨
-    # TODO: 3단계에서 AppError(CONFIG_ERROR)로 교체
     try:
         return Settings(_env_file=env_file, app_env=app_env)
     except ValidationError as e:
         missing = [".".join(map(str, err["loc"])).upper() for err in e.errors()]
-        raise RuntimeError(
-            f"CONFIG_ERROR: 환경변수 누락 또는 형식 오류 {missing} ({env_file.name})"
+        raise AppError(
+            ErrorCode.CONFIG_ERROR,
+            f"환경변수 누락 또는 형식 오류 {missing} ({env_file.name})",
+            cause=e,
         ) from e

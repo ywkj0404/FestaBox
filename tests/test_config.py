@@ -9,6 +9,7 @@ import pytest
 
 from festa_box.core import config
 from festa_box.core.config import Settings, get_app_env, get_settings
+from festa_box.core.errors import AppError
 
 ENV_KEYS = (
     "APP_ENV",
@@ -68,7 +69,7 @@ def test_app_env_normalizes_case_and_space(monkeypatch):
 
 def test_app_env_invalid_raises(monkeypatch):
     monkeypatch.setenv("APP_ENV", "stage")
-    with pytest.raises(RuntimeError, match="CONFIG_ERROR"):
+    with pytest.raises(AppError, match="CONFIG_ERROR"):
         get_app_env()
 
 
@@ -122,14 +123,14 @@ def test_os_env_overrides_file(isolated_env, monkeypatch):
 
 
 def test_missing_env_file_raises():
-    with pytest.raises(RuntimeError, match="CONFIG_ERROR.*환경변수 파일이 없습니다"):
+    with pytest.raises(AppError, match="CONFIG_ERROR.*환경변수 파일이 없습니다"):
         get_settings()
 
 
 def test_missing_required_values_raises(isolated_env):
     write_env(isolated_env, ".env.dev", "DATABASE_URL=postgresql://dev\n")
 
-    with pytest.raises(RuntimeError, match="CONFIG_ERROR") as exc_info:
+    with pytest.raises(AppError, match="CONFIG_ERROR") as exc_info:
         get_settings()
 
     # 누락된 키 이름이 메시지에 포함되어야 함
@@ -142,7 +143,7 @@ def test_missing_required_values_raises(isolated_env):
 def test_invalid_type_raises(isolated_env):
     write_env(isolated_env, ".env.dev", VALID_ENV + "SYNC_YEAR_RANGE=abc\n")
 
-    with pytest.raises(RuntimeError, match="CONFIG_ERROR.*SYNC_YEAR_RANGE"):
+    with pytest.raises(AppError, match="CONFIG_ERROR.*SYNC_YEAR_RANGE"):
         get_settings()
 
 

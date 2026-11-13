@@ -517,6 +517,7 @@ code: str
 http_status: int
 message: str
 source: str                             # TOURAPI | DB | REQUEST | SERVER | SYNC
+detail: dict | none                     # ErrorRes.detail로 내려줄 부가 정보
 cause: Exception | none
 ```
 

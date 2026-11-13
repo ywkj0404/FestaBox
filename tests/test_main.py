@@ -33,5 +33,10 @@ def test_health_db_unreachable(client):
     res = client.get("/health")
     engine.dispose()
 
+    # 전역 handler가 SQLAlchemy 연결 오류를 DB_UNAVAILABLE ErrorRes로 변환
     assert res.status_code == 503
-    assert res.json() == {"status": "error", "env": "test", "db": "unreachable"}
+    assert res.json() == {
+        "code": "DB_UNAVAILABLE",
+        "message": "일시적으로 서비스를 이용할 수 없습니다",
+        "detail": None,
+    }
