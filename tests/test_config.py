@@ -19,11 +19,17 @@ ENV_KEYS = (
     "SYNC_YEAR_RANGE",
 )
 
-# 필수값이 모두 들어 있는 .env 내용
+# 필수값이 모두 들어 있는 .env 내용 (개발용: 올해만 동기화)
 VALID_ENV = (
     "DATABASE_URL=postgresql://dev\n"
     "TOURAPI_SERVICE_KEY=service-key\n"
     "ADMIN_PASSWORD_HASH=hash\n"
+    "SYNC_YEAR_RANGE=0\n"
+)
+
+# 배포용 .env 내용 (배포 DB, 현재 연도 ±3년 동기화)
+PROD_ENV = VALID_ENV.replace("postgresql://dev", "postgresql://prod").replace(
+    "SYNC_YEAR_RANGE=0", "SYNC_YEAR_RANGE=3"
 )
 
 
@@ -85,34 +91,26 @@ def test_loads_env_dev(isolated_env):
     assert settings.database_url == "postgresql://dev"
     assert settings.tourapi_service_key == "service-key"
     assert settings.admin_password_hash == "hash"
-    assert settings.sync_year_range == 3
+    assert settings.sync_year_range == 0
 
 
 def test_loads_env_prod_when_app_env_prod(isolated_env, monkeypatch):
     write_env(isolated_env, ".env.dev", VALID_ENV)
-    write_env(
-        isolated_env,
-        ".env.prod",
-        VALID_ENV.replace("postgresql://dev", "postgresql://prod"),
-    )
+    write_env(isolated_env, ".env.prod", PROD_ENV)
     monkeypatch.setenv("APP_ENV", "prod")
 
     settings = get_settings()
 
     assert settings.app_env == "prod"
     assert settings.database_url == "postgresql://prod"
+    assert settings.sync_year_range == 3
 
 
-def test_optional_values(isolated_env):
-    write_env(
-        isolated_env,
-        ".env.dev",
-        VALID_ENV + "DATABASE_URL=postgresql://test\nSYNC_YEAR_RANGE=5\n",
-    )
+def test_os_env_overrides_sync_year_range(isolated_env, monkeypatch):
+    write_env(isolated_env, ".env.dev", VALID_ENV)
+    monkeypatch.setenv("SYNC_YEAR_RANGE", "1")
 
-    settings = get_settings()
-
-    assert settings.sync_year_range == 5
+    assert get_settings().sync_year_range == 1
 
 
 def test_os_env_overrides_file(isolated_env, monkeypatch):
@@ -137,11 +135,13 @@ def test_missing_required_values_raises(isolated_env):
     message = str(exc_info.value)
     assert "TOURAPI_SERVICE_KEY" in message
     assert "ADMIN_PASSWORD_HASH" in message
+    assert "SYNC_YEAR_RANGE" in message     # 기본값 없이 env마다 지정해야 함
     assert "DATABASE_URL" not in message
 
 
 def test_invalid_type_raises(isolated_env):
-    write_env(isolated_env, ".env.dev", VALID_ENV + "SYNC_YEAR_RANGE=abc\n")
+    env = VALID_ENV.replace("SYNC_YEAR_RANGE=0", "SYNC_YEAR_RANGE=abc")
+    write_env(isolated_env, ".env.dev", env)
 
     with pytest.raises(AppError, match="CONFIG_ERROR.*SYNC_YEAR_RANGE"):
         get_settings()

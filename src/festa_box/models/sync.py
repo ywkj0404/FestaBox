@@ -42,8 +42,12 @@ class SyncJob(Base):
     step: Mapped[SyncStep] = mapped_column(db_enum(SyncStep))
     next_run_date: Mapped[date | None] = mapped_column(Date)  # DEFERRED일 때 실행일
     next_year: Mapped[int | None] = mapped_column(Integer)    # FESTIVAL 이월 시 연도
+    # now()는 트랜잭션 시작 시각이라 한 트랜잭션에서 만든 작업끼리 순서가 같아짐
+    # 실제 INSERT 시각(clock_timestamp)으로 넣어 작업 순서를 구분
     started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        DateTime(timezone=True),
+        default=func.clock_timestamp(),
+        server_default=func.now(),
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error_code: Mapped[str | None] = mapped_column(String)  # Error 섹션 내부 코드

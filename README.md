@@ -334,7 +334,9 @@ lDongSignguCd: str | none = none
 lclsSystm1: str = "EV"
 ```
 - 한 번에 한 연도씩 조회함 (연도 순서는 Services 섹션 참고)
-- 조회 연도 범위는 환경변수 SYNC_YEAR_RANGE로 설정 (기본값 3 → 현재 연도 ±3)
+- 조회 연도 범위는 환경변수 SYNC_YEAR_RANGE로 설정 (필수값, 기본값 없음)
+  - `.env.dev`, `.env.test`: 0 → 현재 연도만 (일일 한도 절약)
+  - `.env.prod`: 3 → 현재 연도 ±3
 
 #### DetailIntroParams (TourApiCommonParams 상속)
 ```
@@ -447,10 +449,13 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
 # API
 
 ## Client <-> Server
-- 지역 목록 조회 → RegionListRes
-- 이벤트 목록 조회 (필수 요소들만) → EventListReq / EventListRes
-- 이벤트 상세 정보 조회 (이벤트 하나) → EventDetailRes
-- 이벤트 추가 요청 (어드민 컨펌이 있어야 client 조회 가능) → EventCreateReq / EventCreateRes
+- 지역 목록 조회 `GET /api/regions` → RegionListRes
+- 이벤트 목록 조회 (필수 요소들만) `GET /api/events` → EventListReq / EventListRes
+  - 시작일 → 제목 순 정렬, 없는 지역 코드면 REQ_INVALID_PARAM
+- 이벤트 상세 정보 조회 (이벤트 하나) `GET /api/events/{event_id}` → EventDetailRes
+- 이벤트 추가 요청 (어드민 컨펌이 있어야 client 조회 가능) `POST /api/events` (201) → EventCreateReq / EventCreateRes
+  - 없는 지역 코드면 REQ_INVALID_PARAM
+  - 제목(대소문자/앞뒤 공백 무시) + 시작일 + 지역이 같은 이벤트가 있으면 EVENT_REQUEST_DUPLICATE (REJECTED 이벤트는 제외 → 거절된 이벤트는 다시 요청 가능)
 
 ## Admin <-> Server
 
@@ -483,7 +488,7 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
   - 순서: REGION → FESTIVAL → INTRO → IMAGE
   - FESTIVAL 단계는 연도 단위로 조회: 현재 연도(KST) → +1 → -1 → +2 → -2 → +3 → -3
     - 가까운 연도부터 채워서, 중간에 이월되어도 쓸모 있는 데이터부터 확보
-    - 범위는 SYNC_YEAR_RANGE (기본값 3)
+    - 범위는 SYNC_YEAR_RANGE (개발/테스트 0, 배포 3)
   - IMAGE 단계에서 imgname에 "포스터"가 포함된 이미지는 is_poster = true
 - DB에 데이터가 있다면 매주 수요일(KST)마다 변경점 조회 후 수정 (SyncJob.job_type = WEEKLY)
   - 조회 연도 범위와 순서는 INITIAL과 같음
@@ -498,6 +503,13 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
   - 남은 작업은 SyncQueue에 PENDING으로 남기고 SyncJob.status = DEFERRED, next_run_date = 다음날
   - FESTIVAL 단계에서 이월되면 아직 조회하지 않은 연도를 SyncJob.next_year에 저장
   - 다음날 실행 시 PENDING 항목부터 이어서 처리, 또 한도 초과면 같은 방식으로 다시 이월
+- 새 작업은 바로 전 작업이 끝내지 못한 SyncQueue 항목(PENDING, FAILED)을 PENDING으로 이어받음 (중단/실패한 상세·이미지 조회를 다음 실행에서 다시 시도)
+- 실행할 작업 결정 순서 (scripts/run_sync.py, 서버 기동 시 공통)
+  1. 비정상 종료로 RUNNING이 남은 작업 → 이어서 실행
+  2. DEFERRED 작업 → next_run_date가 됐을 때만 이어서 실행 (그 전에는 새 작업도 시작하지 않음)
+  3. 이벤트가 없거나 마지막 INITIAL이 ABORTED/FAILED → INITIAL (요일 무관)
+  4. 수요일(KST)이고 오늘 WEEKLY를 아직 안 했으면 → WEEKLY (서버 기동 시에는 WEEKLY 안 함)
+- 서버 기동 시 동기화는 백그라운드 스레드에서 실행 (APP_ENV=test에서는 실행 안 함)
 
 # Error
 TourAPI + 서버 예외처리 통일
@@ -595,7 +607,7 @@ cause: Exception | none
 
 | 내부 코드 | 상황 | 처리 |
 |---|---|---|
-| SYNC_ALREADY_RUNNING | 이전 동기화가 끝나지 않았는데 다음 실행 시작 (SyncJob.status = RUNNING 존재) | 이번 실행 건너뜀 |
+| SYNC_ALREADY_RUNNING | 다른 프로세스가 동기화 실행 중 (PostgreSQL advisory lock을 잡지 못함) | 이번 실행 건너뜀. lock은 잡혔는데 RUNNING 작업이 남아 있으면 비정상 종료된 것이므로 그 작업을 이어서 실행 |
 | SYNC_DEFERRED | 한도 초과로 다음날 이월 (에러가 아닌 상태값) | SyncQueue에 진행 위치 저장 후 종료 |
 | SYNC_PARTIAL_FAILURE | 일부 항목만 실패 | 성공분 커밋, 실패 항목은 SyncQueue.status = FAILED |
 | SYNC_ABORTED | 중단+알림 대상 에러 발생 | 작업 중단, 관리자 알림 |

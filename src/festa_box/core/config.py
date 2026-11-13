@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     database_url: str                               # 개발/배포/테스트 DB 주소
     tourapi_service_key: str                        # TourAPI 서비스키
     admin_password_hash: str                        # 어드민 비밀번호 bcrypt 해시
-    sync_year_range: int = 3                        # 동기화 조회 연도 범위 (±N년)
+    sync_year_range: int                            # 동기화 조회 연도 범위 (±N년)
 
     # 대소문자 구분 없이 DATABASE_URL → database_url로 매핑, 정의되지 않은 키는 무시
     model_config = SettingsConfigDict(

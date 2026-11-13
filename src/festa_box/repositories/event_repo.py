@@ -1,0 +1,184 @@
+# =====================================================================================
+# festa_box/repositories/event_repo.py
+# Event, EventInfo, EventImage 테이블 쿼리
+# 목록(필터/페이지네이션)/상세 조회, 추가, 수정, contentid 기준 조회, 이미지 교체
+#
+# services/event_service.py, services/sync_service.py에서 사용
+# =====================================================================================
+
+import uuid
+from datetime import date
+from typing import Any
+
+from sqlalchemy import Select, delete, exists, func, select
+from sqlalchemy.orm import Session, selectinload
+
+from festa_box.models import Event, EventImage, EventInfo
+from festa_box.models.enums import ApprovalStatus
+
+# 응답 변환에 필요한 관계를 한 번에 불러오는 옵션 (이벤트마다 추가 쿼리 방지)
+WITH_REGION_AND_IMAGES = (selectinload(Event.region), selectinload(Event.images))
+
+
+def list_events(
+    db: Session,
+    *,
+    approval_status: ApprovalStatus,
+    sd_code: str | None = None,
+    sgg_code: str | None = None,
+    start_from: date | None = None,
+    start_to: date | None = None,
+    end_from: date | None = None,
+    end_to: date | None = None,
+    offset: int = 0,
+    limit: int = 20,
+) -> tuple[list[Event], int]:
+    """
+    (db, approval_status, 필터, offset, limit) -> (이벤트 목록, 전체 건수)
+    날짜 조건은 모두 경계 포함 (start_from <= start_date <= start_to 등)
+    시작일 → 제목 순으로 정렬, 지역과 이미지를 함께 불러옴
+    """
+    conditions = [Event.approval_status == approval_status]
+    if sd_code is not None:
+        conditions.append(Event.lDongRegnCd == sd_code)
+    if sgg_code is not None:
+        conditions.append(Event.lDongSignguCd == sgg_code)
+    if start_from is not None:
+        conditions.append(Event.start_date >= start_from)
+    if start_to is not None:
+        conditions.append(Event.start_date <= start_to)
+    if end_from is not None:
+        conditions.append(Event.end_date >= end_from)
+    if end_to is not None:
+        conditions.append(Event.end_date <= end_to)
+
+    total = db.scalar(select(func.count()).select_from(Event).where(*conditions))
+    query: Select = (
+        select(Event)
+        .where(*conditions)
+        .options(*WITH_REGION_AND_IMAGES)
+        .order_by(Event.start_date, Event.title, Event.event_id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(db.scalars(query)), total or 0
+
+
+def get_detail(db: Session, event_id: uuid.UUID) -> Event | None:
+    """
+    (db, event_id) -> Event | None
+    이벤트 하나를 지역, 이미지, 상세 정보와 함께 조회
+    """
+    query = (
+        select(Event)
+        .where(Event.event_id == event_id)
+        .options(*WITH_REGION_AND_IMAGES, selectinload(Event.info))
+    )
+    return db.scalar(query)
+
+
+def find_duplicate(
+    db: Session,
+    *,
+    title: str,
+    start_date: date,
+    sd_code: str,
+    sgg_code: str,
+    exclude_statuses: tuple[ApprovalStatus, ...] = (),
+) -> Event | None:
+    """
+    (db, title, start_date, sd_code, sgg_code, exclude_statuses) -> Event | None
+    제목(대소문자/앞뒤 공백 무시), 시작일, 지역이 같은 이벤트 하나 조회
+    exclude_statuses에 있는 승인 상태의 이벤트는 제외
+    """
+    conditions = [
+        func.lower(func.trim(Event.title)) == title.strip().lower(),
+        Event.start_date == start_date,
+        Event.lDongRegnCd == sd_code,
+        Event.lDongSignguCd == sgg_code,
+    ]
+    if exclude_statuses:
+        conditions.append(Event.approval_status.not_in(exclude_statuses))
+    return db.scalar(select(Event).where(*conditions).limit(1))
+
+
+def has_any(db: Session) -> bool:
+    """
+    (db) -> bool
+    이벤트가 하나라도 있는지 (INITIAL 동기화 필요 여부 판단)
+    """
+    return bool(db.scalar(select(exists().select_from(Event))))
+
+
+def get_by_content_id(db: Session, content_id: str) -> Event | None:
+    """
+    (db, content_id) -> Event | None
+    TourAPI contentid로 이벤트 조회
+    """
+    return db.scalar(select(Event).where(Event.content_id == content_id))
+
+
+def get_by_content_ids(db: Session, content_ids: list[str]) -> dict[str, Event]:
+    """
+    (db, content_ids) -> {content_id: Event}
+    여러 contentid의 이벤트를 한 번에 조회 (없는 contentid는 결과에 없음)
+    """
+    if not content_ids:
+        return {}
+    events = db.scalars(select(Event).where(Event.content_id.in_(content_ids)))
+    return {event.content_id: event for event in events}
+
+
+def add(db: Session, event: Event) -> Event:
+    """
+    (db, event) -> Event
+    이벤트 추가 후 flush (event_id, created_at 확정)
+    """
+    db.add(event)
+    db.flush()
+    return event
+
+
+def update_fields(db: Session, event: Event, fields: dict[str, Any]) -> Event:
+    """
+    (db, event, fields) -> Event
+    fields에 있는 컬럼만 수정 후 flush
+    """
+    for name, value in fields.items():
+        setattr(event, name, value)
+    db.flush()
+    return event
+
+
+def upsert_info(db: Session, event_id: uuid.UUID, fields: dict[str, Any]) -> EventInfo:
+    """
+    (db, event_id, fields) -> EventInfo
+    이벤트 상세 정보가 있으면 덮어쓰고 없으면 추가
+    """
+    info = db.get(EventInfo, event_id)
+    if info is None:
+        info = EventInfo(event_id=event_id)
+        db.add(info)
+    for name, value in fields.items():
+        setattr(info, name, value)
+    db.flush()
+    return info
+
+
+def replace_images(
+    db: Session, event_id: uuid.UUID, images: list[EventImage]
+) -> list[EventImage]:
+    """
+    (db, event_id, images) -> list[EventImage]
+    이벤트의 이미지를 모두 지우고 새 목록으로 교체
+    """
+    db.execute(delete(EventImage).where(EventImage.event_id == event_id))
+    for image in images:
+        image.event_id = event_id
+        db.add(image)
+    db.flush()
+    # 이미 메모리에 올라온 Event.images가 있으면 지운 이미지가 남지 않도록 갱신
+    event = db.get(Event, event_id)
+    if event is not None:
+        db.expire(event, ["images"])
+    return images
