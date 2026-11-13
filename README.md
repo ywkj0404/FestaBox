@@ -357,7 +357,7 @@ lDongListYn: str = "Y"                  # 시도 + 시군구 전체 목록을 �
 
 #### TourApiHeader
 ```
-resultCode: str
+resultCode: str                         # 정상은 "0000", 에러는 "11"처럼 두 자리 → 끝 두 자리로 비교
 resultMsg: str
 ```
 
@@ -534,7 +534,7 @@ cause: Exception | none
 
 | TourAPI 코드 | 내부 코드 | 의미 | 처리 |
 |---|---|---|---|
-| 00 | - | 정상 | - |
+| 00 | - | 정상 (실제 응답은 `0000`, 코드는 끝 두 자리로 비교) | - |
 | 01 | TOUR_APPLICATION_ERROR | 어플리케이션 에러 | 재시도 |
 | 02 | TOUR_DB_ERROR | TourAPI 측 DB 에러 | 재시도 |
 | 03 | - | 데이터 없음 | 에러 아님, 빈 결과로 처리 |
@@ -560,7 +560,7 @@ cause: Exception | none
 | TOUR_CONN_FAILED | 연결 실패 (DNS, 네트워크) | 재시도 |
 | TOUR_HTTP_5XX | HTTP 5xx 응답 | 재시도 |
 | TOUR_HTTP_4XX | HTTP 4xx 응답 | 중단+알림 |
-| TOUR_NON_JSON | `_type=json`인데 XML 등 다른 형식 응답 (키/한도 오류 시 게이트웨이가 XML로 응답) | 본문의 returnReasonCode를 읽어 1번 표로 매핑, 실패 시 TOUR_UNKNOWN |
+| TOUR_NON_JSON | 게이트웨이 에러 응답 (키/한도 오류). `OpenAPI_ServiceResponse.cmmMsgHeader` 형식이며 JSON 또는 XML, HTTP 403 등 상태와 무관 | 본문의 returnReasonCode를 읽어 1번 표로 매핑, 실패 시 TOUR_UNKNOWN |
 | TOUR_PARSE_ERROR | JSON 디코딩 실패 | 재시도 |
 | TOUR_SCHEMA_ERROR | 응답 구조 불일치 (header/body 누락 등) | 스킵 + 로그 |
 | TOUR_ITEM_INVALID | 항목 필드 누락/형식 오류 (contentid 없음, 날짜가 YYYYMMDD 아님) | 해당 항목 스킵 + 로그 |
@@ -672,7 +672,8 @@ festa-box/
 │       ├── request.js
 │       └── admin.js
 ├── scripts/
-│   └── run_sync.py
+│   ├── run_sync.py
+│   └── fetch_tourapi_fixtures.py
 └── tests/
 ```
 
@@ -793,6 +794,7 @@ Client 화면 (html5, css, js). main.py가 정적 파일로 서빙
 | 파일 | 역할 | 사용처 |
 |---|---|---|
 | run_sync.py | 동기화 실행 진입점. DEFERRED 작업이 오늘 실행 대상이면 이어서 처리, 아니면 수요일일 때 WEEKLY 동기화 실행 | OS 스케줄러(cron 등)로 매일 1회 실행 |
+| fetch_tourapi_fixtures.py | TourAPI를 실제로 호출(numOfRows=5, 약 6회)해서 원본 응답을 `tests/fixtures/tourapi/`에 저장 | 응답 형식이 바뀌었을 때 수동 실행 |
 
 ## tests/
 src/app/ 구조를 그대로 따라 테스트 파일 배치 (예: tests/services/test_sync_service.py). TourAPI는 실제 호출하지 않고 응답을 고정값으로 대체, DB는 테스트 DB(`.env.test`의 DATABASE_URL)만 사용. `conftest.py`에서 APP_ENV=test로 고정
