@@ -1,21 +1,37 @@
 # =====================================================================================
-# test/test_main.py
-# fastapi의 엔트리포인트 테스트
+# tests/test_main.py
+# fastapi의 엔트리포인트 테스트 (헬스체크)
+#
+# client, db_session fixture는 tests/conftest.py에 정의
 # =====================================================================================
 
-import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
-@pytest.fixture(scope="module")
-def app() -> FastAPI:
-    from festa_box.main import app
-    return app
+from festa_box.db.session import create_db_engine, get_db
+from festa_box.main import app
 
-@pytest.fixture(scope="module")
-def client(app):
-    with TestClient(app) as c:
-        yield c
+# 접속할 수 없는 DB 주소 (닫혀 있는 포트)
+UNREACHABLE_DB_URL = "postgresql://nobody@localhost:1/nothing"
 
-def test_root(client):
-    assert client.get("/")
+
+def test_health_ok(client):
+    res = client.get("/health")
+
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok", "env": "test", "db": "ok"}
+
+
+def test_health_db_unreachable(client):
+    engine = create_db_engine(UNREACHABLE_DB_URL)
+
+    def broken_db():
+        with Session(bind=engine) as session:
+            yield session
+
+    # conftest의 client가 바꿔 끼운 get_db를 접속 불가 DB로 다시 덮어씀
+    app.dependency_overrides[get_db] = broken_db
+    res = client.get("/health")
+    engine.dispose()
+
+    assert res.status_code == 503
+    assert res.json() == {"status": "error", "env": "test", "db": "unreachable"}
