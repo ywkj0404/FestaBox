@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from festa_box.db.base import Base  # noqa: E402
 from festa_box.db.session import get_db, get_engine  # noqa: E402
 from festa_box.main import app  # noqa: E402
 
@@ -26,9 +27,13 @@ from festa_box.main import app  # noqa: E402
 def db_engine() -> Generator[Engine]:
     """
     () -> Generator[Engine]
-    테스트 DB engine, 전체 테스트가 끝나면 연결 풀 정리
+    테스트 DB engine, 시작할 때 테이블을 지우고 현재 모델 기준으로 다시 생성
+    전체 테스트가 끝나면 연결 풀 정리
     """
     engine = get_engine()
+    # 모델이 바뀌어도 create_all은 기존 테이블을 고치지 않으므로 매번 새로 만듦
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
 
