@@ -1,0 +1,32 @@
+{
+  "dependencies": {
+    "axios": "^1.21.1"
+  },
+  "name": "festa-box",
+  "version": "1.0.0",
+  "description": "``` TOURAPI    # TourAPI 동기화로 들어온 이벤트 USER       # client 추가 요청으로 들어온 이벤트 ```",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ywkj0404/FestaBox.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ywkj0404/FestaBox/issues"
+  },
+  "homepage": "https://github.com/ywkj0404/FestaBox#readme"
+}

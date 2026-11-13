@@ -11,3 +11,6 @@ wheels/
 .env.dev
 .env.prod
 .env.test
+
+# npm
+node_modules/*
