@@ -452,6 +452,11 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
 - 지역 목록 조회 `GET /api/regions` → RegionListRes
 - 이벤트 목록 조회 (필수 요소들만) `GET /api/events` → EventListReq / EventListRes
   - 시작일 → 제목 순 정렬, 없는 지역 코드면 REQ_INVALID_PARAM
+- 지역별 이벤트 목록 조회 (필수 요소들만) `GET /api/regions/{sd_code}/events` → RegionEventListReq / EventListRes
+  - 파라미터로 지역 코드 받기 (시도 코드만 있다면 시도 전체 조회, 시도코드와 시군구 코드 함께 있다면 해당 시군구의 이벤트 전체 조회)
+  - 시도 코드는 경로, 시군구 코드는 쿼리 `sgg_code`로 받음 (예: `/api/regions/11/events?sgg_code=110`)
+  - page, size, status, from_date, to_date는 이벤트 목록 조회와 같음
+  - 경로의 지역이 없으면 REGION_NOT_FOUND (404)
 - 이벤트 상세 정보 조회 (이벤트 하나) `GET /api/events/{event_id}` → EventDetailRes
 - 이벤트 추가 요청 (어드민 컨펌이 있어야 client 조회 가능) `POST /api/events` (201) → EventCreateReq / EventCreateRes
   - 없는 지역 코드면 REQ_INVALID_PARAM
@@ -747,7 +752,7 @@ Client/Admin과 주고받는 객체 (Pydantic 모델)
 | 파일 | 역할 | 사용처 |
 |---|---|---|
 | region.py | RegionRes, RegionListRes | api/routes/regions.py |
-| event.py | EventStatus, EventRes, EventInfoRes, EventImageRes, EventListReq/Res, EventDetailRes, EventInfoReq, EventCreateReq/Res | api/routes/events.py, services/event_service.py |
+| event.py | EventStatus, EventRes, EventInfoRes, EventImageRes, EventListReq/Res, RegionEventListReq, EventDetailRes, EventInfoReq, EventCreateReq/Res | api/routes/events.py, services/event_service.py |
 | admin.py | AdminEventListReq/Res, AdminEventRes, AdminEventDetailRes, EventUpdateReq, EventApprovalReq/Res | api/routes/admin.py, services/admin_service.py |
 | common.py | PageReq(page, size 공통 검증), 검증 에러 type을 내부 코드로 만드는 함수(invalid_param 등) | schemas/event.py, schemas/admin.py |
 | error.py | ErrorRes | core/errors.py |
@@ -785,7 +790,7 @@ HTTP 엔드포인트. 요청 검증과 응답 변환만 하고 로직은 service
 | 파일 | 역할 | 사용처 |
 |---|---|---|
 | deps.py | DB 세션, 서비스 객체 주입용 dependency 모음 | routes/ |
-| routes/regions.py | 지역 목록 조회 | main.py에서 등록 |
+| routes/regions.py | 지역 목록 조회, 지역별 이벤트 목록 조회 | main.py에서 등록 |
 | routes/events.py | 이벤트 목록 조회, 상세 조회, 추가 요청 | main.py에서 등록 |
 | routes/admin.py | 승인 대기 목록, 이벤트 수정, 승인/거절 (전부 auth.py dependency 적용) | main.py에서 등록 |
 

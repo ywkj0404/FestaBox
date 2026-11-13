@@ -26,6 +26,7 @@ from festa_box.schemas.event import (
     EventListRes,
     EventRes,
     EventStatus,
+    RegionEventListReq,
 )
 from festa_box.schemas.region import RegionListRes, RegionRes
 
@@ -132,6 +133,28 @@ def list_events(db: Session, req: EventListReq, today: date) -> EventListRes:
         size=req.size,
         total_count=total,
     )
+
+
+def list_region_events(
+    db: Session, sd_code: str, req: RegionEventListReq, today: date
+) -> EventListRes:
+    """
+    (db, sd_code, req, today) -> EventListRes
+    지역별 APPROVED 이벤트 목록, sgg_code가 없으면 시도 전체, 있으면 해당 시군구만
+    경로로 지정한 지역이 없으면 REGION_NOT_FOUND(404)
+    """
+    found = (
+        region_repo.exists_code(db, sd_code, req.sgg_code) if req.sgg_code is not None
+        else region_repo.exists_sd_code(db, sd_code)
+    )
+    if not found:
+        raise AppError(
+            ErrorCode.REGION_NOT_FOUND,
+            detail={"sd_code": sd_code, "sgg_code": req.sgg_code},
+        )
+
+    list_req = EventListReq(sd_code=sd_code, **req.model_dump())
+    return list_events(db, list_req, today)
 
 
 def get_event(db: Session, event_id: uuid.UUID, today: date) -> EventDetailRes:

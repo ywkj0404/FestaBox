@@ -170,27 +170,49 @@ class EventCreateRes(BaseModel):
 
 # ---- Request ----
 
-class EventListReq(PageReq):
+class EventFilterReq(PageReq):
     """
-    이벤트 목록 조회 쿼리 파라미터
-    sgg_code는 sd_code와 함께 보내야 하고, from_date ~ to_date와 기간이 겹치는 이벤트 조회
+    이벤트 목록 조회의 공통 필터 (진행 상태, 기간)
+    from_date ~ to_date와 기간이 겹치는 이벤트 조회
+    EventListReq, RegionEventListReq가 상속
     """
-    sd_code: str | None = None
-    sgg_code: str | None = None             # sd_code와 함께 사용
     status: EventStatus | None = None
     from_date: date | None = None           # end_date >= from_date
     to_date: date | None = None             # start_date <= to_date
 
     @model_validator(mode="after")
-    def check_params(self) -> Self:
+    def check_period(self) -> Self:
         """
-        sd_code 없이 sgg_code만 오거나 from_date > to_date면 REQ_INVALID_PARAM
+        from_date > to_date면 REQ_INVALID_PARAM
         """
-        if self.sgg_code is not None and self.sd_code is None:
-            raise invalid_param("sgg_code는 sd_code와 함께 보내야 합니다")
         if self.from_date and self.to_date and self.from_date > self.to_date:
             raise invalid_param("from_date는 to_date보다 늦을 수 없습니다")
         return self
+
+
+class EventListReq(EventFilterReq):
+    """
+    이벤트 목록 조회 쿼리 파라미터, sgg_code는 sd_code와 함께 보내야 함
+    """
+    sd_code: str | None = None
+    sgg_code: str | None = None             # sd_code와 함께 사용
+
+    @model_validator(mode="after")
+    def check_region(self) -> Self:
+        """
+        sd_code 없이 sgg_code만 오면 REQ_INVALID_PARAM
+        """
+        if self.sgg_code is not None and self.sd_code is None:
+            raise invalid_param("sgg_code는 sd_code와 함께 보내야 합니다")
+        return self
+
+
+class RegionEventListReq(EventFilterReq):
+    """
+    지역별 이벤트 목록 조회 쿼리 파라미터 (시도 코드는 경로로 받음)
+    sgg_code가 없으면 시도 전체, 있으면 해당 시군구만 조회
+    """
+    sgg_code: str | None = None
 
 
 class EventInfoReq(EventInfoBase):
