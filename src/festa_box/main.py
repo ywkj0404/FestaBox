@@ -1,7 +1,8 @@
 # =====================================================================================
 # festa_box/main.py
 # fastapi의 엔트리포인트, 앱 생성과 기동 시 테이블 생성, 전역 exception handler 등록,
-# 라우터 등록(/api/regions, /api/events, /api/admin/events), 헬스체크 엔드포인트
+# 라우터 등록(/api/regions, /api/events, /api/admin/events), 헬스체크 엔드포인트,
+# web/ 정적 화면 서빙(/)
 #
 # `uv run fastapi dev`로 실행 (pyproject.toml의 [tool.fastapi])
 # =====================================================================================
@@ -13,13 +14,14 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 # models를 import해야 Base.metadata에 모든 테이블이 등록됨
 import festa_box.models  # noqa: F401
 from festa_box.api.routes import admin, events, regions
-from festa_box.core.config import get_settings
+from festa_box.core.config import ROOT_DIR, get_settings
 from festa_box.core.errors import register_exception_handlers
 from festa_box.db.base import Base
 from festa_box.db.session import get_db, get_engine
@@ -30,6 +32,9 @@ logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+# 정적 화면 파일 폴더 (프로젝트 루트의 web/)
+WEB_DIR = ROOT_DIR / "web"
 
 
 @asynccontextmanager
@@ -77,3 +82,10 @@ def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
     """
     db.execute(text("SELECT 1"))
     return {"status": "ok", "env": get_settings().app_env, "db": "ok"}
+
+
+# web/ 화면을 루트(/)에서 정적 파일로 서빙 (/ 접속 시 index.html)
+# "/"에 마운트하면 뒤에 등록한 경로를 가리므로 모든 라우터 등록 뒤 맨 마지막에 둠
+# 폴더가 없으면 StaticFiles가 기동 시 에러를 내므로 있을 때만 마운트
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
