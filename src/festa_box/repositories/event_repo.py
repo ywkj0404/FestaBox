@@ -3,7 +3,7 @@
 # Event, EventInfo, EventImage 테이블 쿼리
 # 목록(필터/페이지네이션)/상세 조회, 추가, 수정, contentid 기준 조회, 이미지 교체
 #
-# services/event_service.py, services/sync_service.py에서 사용
+# services/event_service.py, services/admin_service.py, services/sync_service.py에서 사용
 # =====================================================================================
 
 import uuid
@@ -14,7 +14,7 @@ from sqlalchemy import Select, delete, exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from festa_box.models import Event, EventImage, EventInfo
-from festa_box.models.enums import ApprovalStatus
+from festa_box.models.enums import ApprovalStatus, EventSource
 
 # 응답 변환에 필요한 관계를 한 번에 불러오는 옵션 (이벤트마다 추가 쿼리 방지)
 WITH_REGION_AND_IMAGES = (selectinload(Event.region), selectinload(Event.images))
@@ -58,6 +58,34 @@ def list_events(
         .where(*conditions)
         .options(*WITH_REGION_AND_IMAGES)
         .order_by(Event.start_date, Event.title, Event.event_id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return list(db.scalars(query)), total or 0
+
+
+def list_for_admin(
+    db: Session,
+    *,
+    approval_status: ApprovalStatus,
+    source: EventSource | None = None,
+    offset: int = 0,
+    limit: int = 20,
+) -> tuple[list[Event], int]:
+    """
+    (db, approval_status, source, offset, limit) -> (이벤트 목록, 전체 건수)
+    승인 상태(와 출처)로 조회, 먼저 들어온 이벤트부터 (created_at 순)
+    """
+    conditions = [Event.approval_status == approval_status]
+    if source is not None:
+        conditions.append(Event.source == source)
+
+    total = db.scalar(select(func.count()).select_from(Event).where(*conditions))
+    query = (
+        select(Event)
+        .where(*conditions)
+        .options(*WITH_REGION_AND_IMAGES)
+        .order_by(Event.created_at, Event.event_id)
         .offset(offset)
         .limit(limit)
     )
@@ -163,6 +191,20 @@ def upsert_info(db: Session, event_id: uuid.UUID, fields: dict[str, Any]) -> Eve
         setattr(info, name, value)
     db.flush()
     return info
+
+
+def delete_info(db: Session, event_id: uuid.UUID) -> None:
+    """
+    (db, event_id) -> None
+    이벤트 상세 정보 삭제 (없으면 아무것도 안 함)
+    """
+    info = db.get(EventInfo, event_id)
+    if info is not None:
+        db.delete(info)
+        db.flush()
+    event = db.get(Event, event_id)
+    if event is not None:
+        db.expire(event, ["info"])
 
 
 def replace_images(

@@ -468,10 +468,15 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
 - 추후 OAuth2 + JWT 도입 시 상세 구현 (로그인 API, 토큰 만료, 권한 등)
 
 ### API
-- 승인 대기 이벤트 목록 조회 → AdminEventListReq / AdminEventListRes
-- 이벤트 수정 (내용만 수정) → EventUpdateReq / AdminEventDetailRes
+- 승인 대기 이벤트 목록 조회 `GET /api/admin/events` → AdminEventListReq / AdminEventListRes
+  - 먼저 들어온 이벤트부터 (created_at 순)
+- 이벤트 상세 조회 (승인 전 포함) `GET /api/admin/events/{event_id}` → AdminEventDetailRes
+  - client 상세 API는 승인 전 이벤트를 404로 숨기므로, 승인 판단용으로 따로 둠
+- 이벤트 수정 (내용만 수정) `PATCH /api/admin/events/{event_id}` → EventUpdateReq / AdminEventDetailRes
   - source = TOURAPI 이벤트는 다음 동기화 때 TourAPI 값으로 덮어써질 수 있음 (TourAPI 우선)
-- 이벤트 승인/거절 (상태만 변경) → EventApprovalReq / EventApprovalRes
+  - 보낸 필드만 수정, 수정 후 end_date < start_date거나 없는 지역 코드면 REQ_INVALID_PARAM
+  - info는 보낸 항목만 수정, `info: null`이면 상세 정보 삭제
+- 이벤트 승인/거절 (상태만 변경) `PATCH /api/admin/events/{event_id}/approval` → EventApprovalReq / EventApprovalRes
 
 > 수정과 승인을 분리한 이유
 > - 내용 수정과 상태 변경의 검증 규칙이 다름 (승인은 상태 전이 규칙, 거절 사유 필수 등)

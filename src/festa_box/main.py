@@ -1,7 +1,7 @@
 # =====================================================================================
 # festa_box/main.py
 # fastapi의 엔트리포인트, 앱 생성과 기동 시 테이블 생성, 전역 exception handler 등록,
-# 라우터 등록(/api/regions, /api/events), 헬스체크 엔드포인트
+# 라우터 등록(/api/regions, /api/events, /api/admin/events), 헬스체크 엔드포인트
 #
 # `uv run fastapi dev`로 실행 (pyproject.toml의 [tool.fastapi])
 # =====================================================================================
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 # models를 import해야 Base.metadata에 모든 테이블이 등록됨
 import festa_box.models  # noqa: F401
-from festa_box.api.routes import events, regions
+from festa_box.api.routes import admin, events, regions
 from festa_box.core.config import get_settings
 from festa_box.core.errors import register_exception_handlers
 from festa_box.db.base import Base
@@ -65,6 +65,7 @@ app = FastAPI(title="festa-box", lifespan=lifespan)
 register_exception_handlers(app)
 app.include_router(regions.router)
 app.include_router(events.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
