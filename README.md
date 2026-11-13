@@ -637,6 +637,7 @@ festa-box/
 │   │   ├── region.py
 │   │   ├── event.py
 │   │   ├── admin.py
+│   │   ├── common.py
 │   │   └── error.py
 │   ├── repositories/
 │   │   ├── region_repo.py
@@ -729,6 +730,7 @@ Client/Admin과 주고받는 객체 (Pydantic 모델)
 | region.py | RegionRes, RegionListRes | api/routes/regions.py |
 | event.py | EventStatus, EventRes, EventInfoRes, EventImageRes, EventListReq/Res, EventDetailRes, EventInfoReq, EventCreateReq/Res | api/routes/events.py, services/event_service.py |
 | admin.py | AdminEventListReq/Res, AdminEventRes, AdminEventDetailRes, EventUpdateReq, EventApprovalReq/Res | api/routes/admin.py, services/admin_service.py |
+| common.py | PageReq(page, size 공통 검증), 검증 에러 type을 내부 코드로 만드는 함수(invalid_param 등) | schemas/event.py, schemas/admin.py |
 | error.py | ErrorRes | core/errors.py |
 
 ## src/app/repositories/

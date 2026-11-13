@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from festa_box.db.base import Base
 from festa_box.models.enums import ApprovalStatus, EventSource, db_enum
+from festa_box.models.region import Region
 
 
 class Event(Base):
@@ -64,6 +65,9 @@ class Event(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    # 응답에 지역 이름을 넣기 위한 조회 전용 관계 (지역 변경은 코드 컬럼으로만)
+    region: Mapped[Region] = relationship(viewonly=True)
 
     # Event를 지우면 EventInfo, EventImage도 함께 삭제
     info: Mapped["EventInfo | None"] = relationship(
