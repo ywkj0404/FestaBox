@@ -142,7 +142,7 @@ export function renderRegions(target, regions, onSelect, selected = {}) {
 
     const sections = [...groups.entries()].map(([sdCode, group]) =>
         el('section', { className: 'region-group' }, [
-            el('h3', { className: 'region-name', text: group.name }),
+            el('div', { className: 'region-name', text: group.name }),
             el('div', { className: 'region-buttons' }, [
                 button('전체', sdCode, null),
                 ...group.items.map((r) => button(r.sgg_name, sdCode, r.sgg_code)),

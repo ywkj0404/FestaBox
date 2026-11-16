@@ -1,0 +1,40 @@
+body {
+    margin: 0;
+}
+
+.container {
+    width: 100vw;
+    display: flex;
+}
+
+.sidebar {
+    flex: 1;
+}
+
+.main {
+    flex: 5;
+}
+
+.region-buttons {
+    display: flex;
+    flex-direction: column;
+}
+
+.region-name {
+    padding: 4px;
+}
+
+.region-button {
+    border: none;
+    border-radius: 0 4px 4px 0;
+    background-color: white;
+    margin: 0 2px;
+}
+
+.region-button:hover {
+    background-color: #f0f0f0;
+}
+
+.event-list {
+    display: grid;
+}
