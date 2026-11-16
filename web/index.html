@@ -1,22 +1,51 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FESTA BOX!</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FESTA BOX!</title>
+  <!-- import css -->
+  <link rel="stylesheet" href="font.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="token.css">
+
+  <!-- import google font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR&display=swap" rel="stylesheet">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add" />
+  <script type="module" src="app.js"></script>
 </head>
-<body>
-    <!-- html -->
-    <div class="container">
-        <div class="sidebar">
-            <div id="regions"></div>
-        </div>
-        <div class="main">
-            <div id="events"></div>
-        </div>
+
+<!-- 시도 항목 템플릿 -->
+<template id="tpl-region-item">
+  <li class="region-item">
+    <div class="region-item__row">
+      <button class="region-item__name"></button>
+      <button class="region-item__toggle" aria-expanded="false">
+        <span class="region-item__icon" aria-hidden="true">add</span>
+      </button>
     </div>
-    <!-- js -->
-    <script type="module" src="app.js"></script>
+  </li>
+</template>
+
+<body>
+  <div class="app" id="app">
+    <!-- sidebar area -->
+    <aside class="sidebar" id="sidebar">
+      <!-- header -->
+      <header class="sidebar__header">
+        <h1 class="sidebar__logo"><a href="/">festa-box</a></h1>
+      </header>
+      <!-- region list -->
+      <nav class="region-nav" aria-label="지역">
+        <p class="region-nav__status" id="region-status" role="status" hidden></p>
+        <ul class="region-list" id="region-list"></ul>
+      </nav>
+
+    </aside>
+    <div class="main" id="main"></div>
+  </div>
 </body>
-</html>

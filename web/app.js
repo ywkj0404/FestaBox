@@ -1,80 +1,39 @@
-// =====================================================================================
-// web/index.js
-// 메인 화면 동작: 지역 목록과 이벤트 목록을 불러와서 그리고, 지역/페이지 선택 처리
-// 데이터 요청은 api.js, 화면 그리기는 render.js에 맡기고 여기서는 연결만 함
-//
-// index.html에서 사용
-// =====================================================================================
+// =============================================================================
+// js/app.js
+// 역할: 페이지 진입점. 화면 요소를 찾아 두고 각 영역의 초기화를 호출
+//       (type="module"로 불러오므로 HTML을 다 읽은 뒤 실행됨 → DOMContentLoaded 불필요)
+// =============================================================================
 
-import { state, fetchRegions, fetchEvents, fetchRegionEvents } from './api.js';
-import {
-    renderError,
-    renderEventList,
-    renderLoading,
-    renderPagination,
-    renderRegions,
-} from './render.js';
+import {initSidebar} from "./sidebar.js"
 
-// 화면 영역 (없는 영역은 그리지 않음)
-const regionsEl = document.getElementById('regions');
-const eventsEl = document.getElementById('events');
-const paginationEl = document.getElementById('pagination');
+// 자주 쓰는 영역들 변수로 사용
+const els = {
+  sidebar: document.getElementById("sidebar"),
+  regionList: document.getElementById("region-list"),
+  regionStatus: document.getElementById("region-status"),
+  main: document.getElementById("main"),
+};
 
-// 현재 선택한 지역 (null이면 전국)
-const selected = { sdCode: null, sggCode: null };
+function initRegionToggle(listEl) {
+  listEl.addEventListener("click", (event) => {
+    const toggle = event.target.closest(".region-item__toggle");
+    if (!toggle) return;
 
-/**
- * 지역 목록을 불러와서 그림
- */
-async function loadRegions() {
-    if (!regionsEl) return;
-    renderLoading(regionsEl);
-    try {
-        await fetchRegions();
-        drawRegions();
-    } catch (error) {
-        renderError(regionsEl, error);
-    }
+    const expanded = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!expanded));
+
+    const name = toggle.closest(".region-item").querySelector(".region-item__name").textContent;
+    toggle.setAttribute("aria-label", `${name} 시군구 ${expanded ? "펼치기" : "접기"}`);
+  })
 }
 
-/**
- * state.regions로 지역 목록을 다시 그림 (선택 표시 갱신용, 서버 요청 없음)
- */
-function drawRegions() {
-    renderRegions(regionsEl, state.regions, selectRegion, selected);
+async function init() {
+  // initSidebar(els.sidebar);   ← 지역 목록 그리기
+  // initMain(els.main);         ← 행사 목록 / 상세 화면
+  console.log("festa-box 시작", els);
+  const regions = await initSidebar(els);
+  console.log(`시도 ${regions.length}개 불러옴`, regions);
+  initRegionToggle(els.regionList);
 }
 
-/**
- * (page) -> void
- * 선택한 지역의 이벤트 목록을 불러와서 그림 (지역을 고르지 않았으면 전체)
- */
-async function loadEvents(page = 1) {
-    if (!eventsEl) return;
-    renderLoading(eventsEl);
-    try {
-        if (selected.sdCode) {
-            await fetchRegionEvents(selected.sdCode, { sgg_code: selected.sggCode, page });
-        } else {
-            await fetchEvents({ page });
-        }
-        renderEventList(eventsEl, state.events);
-        if (paginationEl) renderPagination(paginationEl, state.events, loadEvents);
-    } catch (error) {
-        renderError(eventsEl, error);
-        if (paginationEl) paginationEl.replaceChildren();
-    }
-}
-
-/**
- * (sdCode, sggCode) -> void
- * 지역 버튼을 눌렀을 때: 선택 표시를 바꾸고 1페이지부터 다시 조회
- */
-function selectRegion(sdCode, sggCode) {
-    selected.sdCode = sdCode;
-    selected.sggCode = sggCode;
-    drawRegions();
-    loadEvents(1);
-}
-
-loadRegions();
-loadEvents();
+init();
