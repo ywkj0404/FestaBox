@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -72,6 +73,15 @@ app.include_router(regions.router)
 app.include_router(events.router)
 app.include_router(admin.router)
 
+# cors
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origin_list,      # 허용할 화면 주소
+    allow_methods=["GET", "POST", "PATCH"],             # 사용하는 메서드만
+    allow_headers=["Content-Type", "X-Admin-Password"], # 어드민 인증 헤더
+    allow_credentials=False,                            # 쿠키 사용 안함
+    max_age=600,                                        # 사전 요청 결과 10분 동안 캐시
+)
 
 @app.get("/health")
 def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:

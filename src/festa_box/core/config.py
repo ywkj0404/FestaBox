@@ -36,6 +36,18 @@ class Settings(BaseSettings):
     admin_password_hash: str                        # 어드민 비밀번호 bcrypt 해시
     sync_year_range: int                            # 동기화 조회 연도 범위 (±N년)
 
+    # cors setting
+    cors_origins: str = """
+        http://localhost:8080,
+        http://127.0.0.1:8080,
+        http://127.0.0.1:54918
+    """
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """ 공백 제거, 빈 값 무시 """
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+    
     # 대소문자 구분 없이 DATABASE_URL → database_url로 매핑, 정의되지 않은 키는 무시
     model_config = SettingsConfigDict(
         env_file_encoding="utf-8",
