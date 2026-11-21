@@ -1,0 +1,157 @@
+/* =============================================================================
+   css/sidebar.css
+   역할: 사이드바 (로고, 시도·시군구 목록, 선택 상태)
+   ============================================================================= */
+
+/* ---- 사이드바 틀 ----
+   페이지 전체를 스크롤해도 화면 왼쪽에 붙어 있음
+   위: 헤더(고정 높이) / 아래: 지역 목록(남은 높이를 채우고 넘치면 스크롤) */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-right: var(--line);
+}
+
+/* ---- 헤더 (로고) ---- */
+.sidebar__header {
+  flex: none;                       /* 목록이 길어져도 줄어들지 않음 */
+  padding: var(--space-6) var(--space-5) var(--space-4);
+}
+
+.sidebar__logo {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02rem;
+}
+
+.sidebar__logo a {
+  color: var(--color-accent);
+}
+
+/* ---- 지역 목록 영역 ---- */
+.region-nav {
+  flex: 1;
+  min-height: 0;                    /* 이게 없으면 내용만큼 늘어나서 스크롤이 생기지 않음 */
+  overflow-y: auto;
+  overscroll-behavior: contain;     /* 목록 끝에서 계속 스크롤해도 메인 영역은 그대로 */
+  padding: 0 var(--space-3) var(--space-6) 0;
+}
+
+/* 불러오는 중 / 에러 안내 */
+.region-nav__status {
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- 시도 항목: [ 시도 이름 ............ + ] ---- */
+.region-item {
+  margin-top: 0.125rem;
+}
+
+.region-item__row {
+  display: flex;
+  align-items: center;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  user-select: none;
+}
+
+.region-item__row:hover {
+  background-color: var(--color-hover);
+}
+
+/* 이름 버튼: 남은 너비를 모두 차지하며 왼쪽 정렬 → 플러스는 오른쪽 끝으로 */
+.region-item__name {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+}
+
+/* 플러스 버튼 */
+.region-item__toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.region-item__toggle:hover {
+  color: var(--color-text);
+}
+
+/* ---- 플러스 아이콘 (Material Symbols) ----
+   펼치면(aria-expanded="true") 45도 회전 → × 모양 */
+.region-item__icon {
+  display: inline-block;            /* inline 요소는 회전이 적용되지 않으므로 지정 */
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: rotate 0.2s ease;
+}
+
+.region-item__toggle[aria-expanded="true"] .region-item__icon {
+  rotate: 45deg;
+}
+
+/* 움직임 줄이기 설정을 켠 사용자에게는 애니메이션 없이 바로 바뀜 */
+@media (prefers-reduced-motion: reduce) {
+  .region-item__icon {
+    transition: none;
+  }
+}
+
+/* ---- 시군구 목록 ---- */
+.sgg-list {
+  margin: var(--space-1) 0 var(--space-2) var(--space-4);
+  border-left: var(--line);         /* 왼쪽 세로선: 이 시도에 속한 목록임을 표시 */
+}
+
+.sgg-item__name {
+  width: 100%;
+  padding: 0.375rem var(--space-4);
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  user-select: none;
+}
+
+.sgg-item__name:hover {
+  color: var(--color-text);
+  background-color: var(--color-hover);
+}
+
+/* ---- 선택 상태 (JS가 .is-selected를 붙임) ----
+   시도 전체 → 시도 항목에 is-selected / 시군구 → 그 시군구 항목에만 is-selected
+   "> .region-item__row": 시도의 강조가 안쪽 시군구까지 번지지 않도록 바로 아래 행만 지정 */
+.region-item.is-selected > .region-item__row,
+.sgg-item.is-selected .sgg-item__name {
+  background-color: var(--color-accent-soft);
+}
+
+.region-item.is-selected > .region-item__row .region-item__name,
+.sgg-item.is-selected .sgg-item__name {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* ---- 좁은 화면: 사이드바가 위로 올라가고 높이 제한 ---- */
+@media (max-width: 48em) {
+  .sidebar {
+    position: static;
+    height: auto;
+    max-height: 40dvh;
+    border-right: 0;
+    border-bottom: var(--line);
+  }
+}

@@ -6,9 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FESTA BOX!</title>
   <!-- import css -->
-  <link rel="stylesheet" href="font.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="token.css">
+  <link rel="stylesheet" href="css/style.css">
 
   <!-- import google font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +14,9 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR&display=swap" rel="stylesheet">
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add" />
-  <script type="module" src="app.js"></script>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_downward&display=block">
+  <script type="module" src="js/app.js"></script>
 </head>
 
 <!-- 시도 항목 템플릿 -->
@@ -25,27 +25,107 @@
     <div class="region-item__row">
       <button class="region-item__name"></button>
       <button class="region-item__toggle" aria-expanded="false">
-        <span class="region-item__icon" aria-hidden="true">add</span>
+        <span class="region-item__icon material-symbols-outlined" aria-hidden="true">add</span>
       </button>
     </div>
+    <ul class="sgg-list" hidden></ul>
   </li>
+</template>
+
+<template id="tpl-sgg-item">
+  <li class="sgg-item">
+    <button class="sgg-item__name"></button>
+  </li>
+</template>
+
+<template id="tpl-card">
+  <article class="card">
+    <a class="card__link" href="">
+      <div class="card__thumb">
+        <img src="" alt="" loading="lazy" decoding="async">
+      </div>
+      <div class="card__body">
+        <span class="status-badge"></span>
+        <h3 class="card__title"></h3>
+        <p class="card__date">
+          <time class="card__start" datetime=""></time>
+          ~
+          <time class="card__end" datetime=""></time>
+        </p>
+        <p class="card__place"></p>
+      </div>
+    </a>
+  </article>
 </template>
 
 <body>
   <div class="app" id="app">
     <!-- sidebar area -->
     <aside class="sidebar" id="sidebar">
-      <!-- header -->
       <header class="sidebar__header">
-        <h1 class="sidebar__logo"><a href="/">festa-box</a></h1>
+        <h1 class="sidebar__logo">
+          <a href="/">festa-box</a>
+        </h1>
       </header>
-      <!-- region list -->
       <nav class="region-nav" aria-label="지역">
+        <!-- 불러오는 중 / 에러 안내 -->
         <p class="region-nav__status" id="region-status" role="status" hidden></p>
+        <!-- [JS] #tpl-region-item 으로 시도 항목을 채움 -->
         <ul class="region-list" id="region-list"></ul>
       </nav>
-
     </aside>
-    <div class="main" id="main"></div>
+
+    <!-- main area -->
+    <main class="main" id="main">
+      <!-- 메인 영역 1: 행사 목록 -->
+      <section class="view view--list" id="list-view" aria-labelledby="list-title">
+        <header class="list-header">
+          <!-- 왼쪽: 지역 이름 + 건수 -->
+          <div class="list-header__title-group">
+            <h2 class="list-header__title" id="list-title">전체 지역</h2>
+            <span class="list-header__count" id="list-count"></span>
+          </div>
+
+          <!-- 오른쪽: 정렬 + 종료 숨기기 -->
+          <div class="list-controls">
+            <!-- 정렬: JS가 선택된 버튼에 .is-active, 오름차순이면 .is-asc를 붙임 -->
+            <div class="sort-group" id="sort-group" role="group" aria-label="정렬">
+              <button type="button" class="sort-btn" data-sort="default" aria-pressed="true">기본순</button>
+              <button type="button" class="sort-btn" data-sort="date" aria-pressed="false">
+                날짜순
+                <span class="sort-btn__arrow material-symbols-rounded" aria-hidden="true">arrow_downward</span>
+              </button>
+              <button type="button" class="sort-btn" data-sort="title" aria-pressed="false">
+                이름순
+                <span class="sort-btn__arrow material-symbols-rounded" aria-hidden="true">arrow_downward</span>
+              </button>
+            </div>
+
+            <!-- 종료 숨기기: role="switch" + aria-checked 로 ON/OFF 표현 -->
+            <button type="button" class="toggle" id="hide-ended-toggle" role="switch" aria-checked="true">
+              <span class="toggle__label">종료된 이벤트 숨기기</span>
+              <span class="toggle__track" aria-hidden="true">
+                <span class="toggle__thumb"></span>
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 불러오는 중 / 결과 없음 / 에러 안내 -->
+        <p class="list-state" id="list-state" role="status" hidden></p>
+
+        <!-- [JS] #tpl-card 로 행사 카드를 채움 -->
+        <div class="event-grid" id="event-grid"></div>
+
+        <!-- 다음 페이지 상태: 더 불러오는 중 / 실패(다시 시도) / 끝 -->
+        <div class="list-more" id="list-more" role="status" hidden>
+          <span class="list-more__text" id="list-more-text"></span>
+          <button type="button" class="list-more__retry" id="list-more-retry" hidden>다시 시도</button>
+        </div>
+
+        <!-- 무한 스크롤 감지용 빈 요소 (화면에 보이지 않음) -->
+        <div class="list-sentinel" id="list-sentinel" aria-hidden="true"></div>
+      </section>
+    </main>
   </div>
 </body>

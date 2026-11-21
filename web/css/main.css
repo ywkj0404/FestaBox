@@ -1,0 +1,274 @@
+/* =============================================================================
+   css/main.css
+   역할: 메인 영역 (목록 헤더, 행사 카드 그리드)
+   ============================================================================= */
+
+/* ---- 메인 틀 ---- */
+.main {
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+}
+
+/* ---- 목록 헤더: [지역 이름  총 n건] ---- */
+.list-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;                  /* 좁은 화면에서는 컨트롤이 아래 줄로 내려감 */
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+.list-header__title-group {
+  display: flex;
+  align-items: baseline;            /* 제목과 건수의 글자 아래선을 맞춤 */
+  gap: var(--space-3);
+}
+
+.list-header__title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.list-header__count {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.list-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-left: auto;                /* 오른쪽 끝으로 밀기 */
+}
+
+/* 불러오는 중 / 결과 없음 / 에러 */
+.list-state {
+  padding: var(--space-12) 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* ---- 카드 그리드 ----
+   카드 너비는 화면 폭에 맞춰 자동, 높이는 이미지 틀 비율로 자동 */
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+  gap: var(--grid-gap);
+}
+
+/* 불러오는 동안 기존 카드를 흐리게 (aria-busy는 JS가 붙임) */
+.event-grid[aria-busy="true"] {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+/* ---- 무한 스크롤 ---- */
+.list-more {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.list-more__retry {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-accent);
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+
+.list-more__retry:hover {
+  background: var(--color-accent-soft);
+}
+
+/* 감지용 요소: 높이 1px (0이면 일부 브라우저에서 감지가 불안정) */
+.list-sentinel {
+  height: 1px;
+}
+
+/* ---- 카드 ---- */
+.card {
+  background: var(--color-surface);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;                 /* 이미지가 둥근 모서리 밖으로 나가지 않게 */
+  transition: box-shadow 0.2s, translate 0.2s;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-card-hover);
+  translate: 0 -0.125rem;           /* 살짝 떠오르는 효과 */
+}
+
+.card__link {
+  display: block;
+  height: 100%;
+}
+
+/* 이미지 틀: 비율 고정 + 잘라서 채우기 */
+.card__thumb {
+  aspect-ratio: var(--poster-ratio);
+  background: var(--color-placeholder);
+}
+
+.card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;                /* 틀을 꽉 채우고 넘치는 부분은 잘라냄 */
+  object-position: top center;      /* 포스터: 제목이 있는 위쪽 기준 */
+}
+
+/* 포스터가 아닌 사진: 가운데 기준 */
+.card__thumb--photo img {
+  object-position: center;
+}
+
+/* 이미지 없음 */
+.card__thumb--empty {
+  display: grid;
+  place-items: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* 카드 정보 */
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* 제목이 길면 두 줄까지만 보여주고 "…" 처리 → 카드 높이가 들쭉날쭉하지 않음 */
+.card__title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.card__date,
+.card__place {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- 좁은 화면 ---- */
+@media (max-width: 48em) {
+  .main {
+    padding: var(--space-4);
+  }
+}
+
+/* ---- 정렬 버튼 묶음 (세그먼트 컨트롤) ---- */
+.sort-group {
+  display: flex;
+  padding: 0.125rem;
+  background: var(--color-hover);
+  border-radius: var(--radius-sm);
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  border-radius: calc(var(--radius-sm) - 0.125rem);
+  user-select: none;
+}
+
+.sort-btn:hover {
+  color: var(--color-text);
+}
+
+/* 선택된 정렬: 흰 배경으로 떠 보이게 */
+.sort-btn.is-active {
+  color: var(--color-text);
+  font-weight: 700;
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* 화살표: 선택된 버튼에서만 보임
+   visibility로 숨기는 이유: 자리는 유지 → 선택이 바뀌어도 버튼 너비가 변하지 않음 */
+.sort-btn__arrow {
+  font-size: 1rem;
+  line-height: 1;
+  visibility: hidden;
+  transition: rotate 0.2s ease;
+}
+
+.sort-btn.is-active .sort-btn__arrow {
+  visibility: visible;
+}
+
+/* 오름차순: 아래 화살표를 뒤집어 위 화살표로 */
+.sort-btn.is-asc .sort-btn__arrow {
+  rotate: 180deg;
+}
+
+/* ---- 종료 숨기기 토글 스위치 ---- */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.toggle:hover {
+  color: var(--color-text);
+}
+
+/* 트랙: 알약 모양 바탕 */
+.toggle__track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  background: var(--color-line);
+  border-radius: 999px;
+  transition: background-color 0.2s;
+}
+
+/* 손잡이: 동그라미 (OFF = 왼쪽) */
+.toggle__thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--color-surface);
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: translate 0.2s ease;
+}
+
+/* ON: 바탕은 강조색, 손잡이는 오른쪽으로 */
+.toggle[aria-checked="true"] .toggle__track {
+  background: var(--color-accent);
+}
+
+.toggle[aria-checked="true"] .toggle__thumb {
+  translate: 1rem 0;                /* 트랙 너비 - 손잡이 너비 - 양쪽 여백 = 2.25 - 1 - 0.25 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-btn__arrow,
+  .toggle__track,
+  .toggle__thumb {
+    transition: none;
+  }
+}
