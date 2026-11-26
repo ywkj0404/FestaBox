@@ -153,8 +153,8 @@ def test_get_event_detail(client, events):
     assert body["info"]["eventplace"] == "광장"
     assert body["info"]["program"] is None
     assert [(img["image_url"], img["is_poster"]) for img in body["images"]] == [
-        ("https://img/photo.jpg", False),
         ("https://img/poster.jpg", True),
+        ("https://img/photo.jpg", False),
     ]
 
 

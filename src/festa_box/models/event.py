@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Integer,
     String,
     UniqueConstraint,
     func,
@@ -73,8 +74,11 @@ class Event(Base):
     info: Mapped["EventInfo | None"] = relationship(
         back_populates="event", cascade="all, delete-orphan"
     )
+    # 이미지는 sort_order 순서 (같으면 image_id로 순서 고정)
     images: Mapped[list["EventImage"]] = relationship(
-        back_populates="event", cascade="all, delete-orphan"
+        back_populates="event",
+        cascade="all, delete-orphan",
+        order_by="(EventImage.sort_order, EventImage.image_id)",
     )
 
 
@@ -121,5 +125,7 @@ class EventImage(Base):
     is_poster: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"
     )
+    # 이미지 순서 (0부터), TourAPI 응답 순서 또는 추가 요청의 image_urls 순서
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     event: Mapped[Event] = relationship(back_populates="images")

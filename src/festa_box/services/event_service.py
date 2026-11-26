@@ -89,6 +89,20 @@ def merge_period(
     return filters
 
 
+def merge_hide_ended(
+    filters: dict[str, date | None], hide_ended: bool, today: date
+) -> dict[str, date | None]:
+    """
+    (filters, hide_ended, today) -> filters
+    hide_ended면 오늘 이후 종료되는 이벤트만 남김 (end_date >= today)
+    조회 기간과 함께 쓰면 from_date와 today 중 늦은 날짜가 기준
+    """
+    if hide_ended:
+        current = filters["end_from"]
+        filters["end_from"] = max(current, today) if current else today
+    return filters
+
+
 def check_region_filter(db: Session, sd_code: str | None, sgg_code: str | None) -> None:
     """
     (db, sd_code, sgg_code) -> None
@@ -111,18 +125,21 @@ def check_region_filter(db: Session, sd_code: str | None, sgg_code: str | None) 
 def list_events(db: Session, req: EventListReq, today: date) -> EventListRes:
     """
     (db, req, today) -> EventListRes
-    APPROVED 이벤트를 지역/진행 상태/기간으로 필터링해 페이지 단위로 조회
+    APPROVED 이벤트를 지역/진행 상태/기간/지난 행사 여부로 필터링하고
+    sort 순서로 페이지 단위 조회
     """
     check_region_filter(db, req.sd_code, req.sgg_code)
     filters = merge_period(
         status_date_filters(req.status, today), req.from_date, req.to_date
     )
+    filters = merge_hide_ended(filters, req.hide_ended, today)
 
     events, total = event_repo.list_events(
         db,
         approval_status=ApprovalStatus.APPROVED,
         sd_code=req.sd_code,
         sgg_code=req.sgg_code,
+        sort=req.sort,
         offset=(req.page - 1) * req.size,
         limit=req.size,
         **filters,
@@ -202,8 +219,8 @@ def create_event(db: Session, req: EventCreateReq) -> EventCreateRes:
     if req.info is not None:
         event.info = EventInfo(**req.info.model_dump())
     event.images = [
-        EventImage(image_url=url, is_poster=url == req.poster_url)
-        for url in req.image_urls
+        EventImage(image_url=url, is_poster=url == req.poster_url, sort_order=order)
+        for order, url in enumerate(req.image_urls)
     ]
     event_repo.add(db, event)
     db.commit()

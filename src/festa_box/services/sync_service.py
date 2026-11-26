@@ -381,9 +381,13 @@ class SyncService:
         """
         (items) -> list[EventImage]
         이미지 항목을 EventImage로 변환, 같은 URL은 하나만 (UNIQUE 제약)
+        sort_order는 TourAPI 응답 순서
         """
         unique = {item.originimgurl: item for item in items}
-        return [mapper.to_event_image(item) for item in unique.values()]
+        return [
+            mapper.to_event_image(item, order)
+            for order, item in enumerate(unique.values())
+        ]
 
     # ---- TourAPI 호출과 에러 처리 ----
 

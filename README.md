@@ -64,6 +64,7 @@ image_id: uuid, pk
 event_id: uuid, fk(event.event_id)
 image_url: str                          # TourAPI.originimgurl
 is_poster: bool = false                 # TourAPI.imgname에 "포스터"가 포함되면 true, true인 이미지를 썸네일로 사용
+sort_order: int = 0                     # 이미지 순서 (0부터), TourAPI 응답 순서 또는 추가 요청의 image_urls 순서
 UNIQUE => event_id + image_url
 ```
 
@@ -131,7 +132,7 @@ end_date: date
 status: EventStatus
 addr1: str | none
 addr2: str | none
-thumbnail_url: str | none               # is_poster = true인 EventImage.image_url
+thumbnail_url: str | none               # 포스터(is_poster) → 첫 번째 이미지 → none
 region: RegionRes
 ```
 
@@ -176,7 +177,7 @@ total_count: int
 ```
 event: EventRes
 info: EventInfoRes | none               # detailIntro2 이월로 아직 비어 있을 수 있음
-images: list[EventImageRes]             # 없으면 빈 리스트
+images: list[EventImageRes]             # 포스터(is_poster) 먼저, 없으면 빈 리스트
 ```
 
 #### EventCreateRes (이벤트 추가 요청 응답)
@@ -236,7 +237,18 @@ sgg_code: str | none = none             # sd_code와 함께 사용
 status: EventStatus | none = none
 from_date: date | none = none           # end_date >= from_date
 to_date: date | none = none             # start_date <= to_date
+hide_ended: bool = false                # true면 end_date >= today (지난 행사 숨기기)
+sort: EventSort | none = none           # 없으면 시작일 → 제목 순
 ```
+
+#### EventSort (enum, 이벤트 목록 정렬)
+```
+date_asc     # 시작일 오름차순
+date_desc    # 시작일 내림차순
+title_asc    # 제목 오름차순 (가나다)
+title_desc   # 제목 내림차순
+```
+- hide_ended와 from_date를 함께 보내면 from_date와 today 중 늦은 날짜로 거름
 
 #### EventInfoReq
 ```
@@ -451,11 +463,11 @@ uv, fastapi, pydantic, sqlalchemy, postgresql, pytest, web(html5, css, js)
 ## Client <-> Server
 - 지역 목록 조회 `GET /api/regions` → RegionListRes
 - 이벤트 목록 조회 (필수 요소들만) `GET /api/events` → EventListReq / EventListRes
-  - 시작일 → 제목 순 정렬, 없는 지역 코드면 REQ_INVALID_PARAM
+  - sort가 없으면 시작일 → 제목 순 정렬, 없는 지역 코드면 REQ_INVALID_PARAM
 - 지역별 이벤트 목록 조회 (필수 요소들만) `GET /api/regions/{sd_code}/events` → RegionEventListReq / EventListRes
   - 파라미터로 지역 코드 받기 (시도 코드만 있다면 시도 전체 조회, 시도코드와 시군구 코드 함께 있다면 해당 시군구의 이벤트 전체 조회)
   - 시도 코드는 경로, 시군구 코드는 쿼리 `sgg_code`로 받음 (예: `/api/regions/11/events?sgg_code=110`)
-  - page, size, status, from_date, to_date는 이벤트 목록 조회와 같음
+  - page, size, status, from_date, to_date, hide_ended, sort는 이벤트 목록 조회와 같음
   - 경로의 지역이 없으면 REGION_NOT_FOUND (404)
 - 이벤트 상세 정보 조회 (이벤트 하나) `GET /api/events/{event_id}` → EventDetailRes
 - 이벤트 추가 요청 (어드민 컨펌이 있어야 client 조회 가능) `POST /api/events` (201) → EventCreateReq / EventCreateRes

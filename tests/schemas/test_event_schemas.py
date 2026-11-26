@@ -92,7 +92,7 @@ def test_event_detail_res_from_model(event, today):
     assert res.event.title == "테스트 축제"
     assert res.info.eventplace == "광화문 광장"
     assert res.info.program is None
-    assert [img.is_poster for img in res.images] == [False, True]
+    assert [img.is_poster for img in res.images] == [True, False]
 
 
 def test_event_detail_res_without_info_and_images(event, today):

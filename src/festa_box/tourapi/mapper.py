@@ -121,12 +121,14 @@ def intro_fields(item: IntroItem) -> dict[str, Any]:
     return item.model_dump(exclude={"contentid"})
 
 
-def to_event_image(item: ImageItem) -> EventImage:
+def to_event_image(item: ImageItem, sort_order: int = 0) -> EventImage:
     """
-    (item) -> EventImage
+    (item, sort_order) -> EventImage
     detailImage2 항목 → EventImage, imgname에 "포스터"가 있으면 is_poster = True
+    sort_order는 응답 안에서의 순서 (0부터)
     """
     return EventImage(
         image_url=item.originimgurl,
         is_poster=POSTER_KEYWORD in (item.imgname or ""),
+        sort_order=sort_order,
     )

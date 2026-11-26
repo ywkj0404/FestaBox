@@ -31,6 +31,16 @@ class EventStatus(StrEnum):
     ENDED = "ENDED"         # today > end_date
 
 
+class EventSort(StrEnum):
+    """
+    이벤트 목록 정렬 방식, 보내지 않으면 기본순 (시작일 → 제목)
+    """
+    DATE_ASC = "date_asc"       # 시작일 오름차순
+    DATE_DESC = "date_desc"     # 시작일 내림차순
+    TITLE_ASC = "title_asc"     # 제목 오름차순 (가나다)
+    TITLE_DESC = "title_desc"   # 제목 내림차순
+
+
 def today_kst() -> date:
     """
     () -> date
@@ -65,7 +75,7 @@ class EventRes(BaseModel):
     status: EventStatus
     addr1: str | None
     addr2: str | None
-    thumbnail_url: str | None       # is_poster = True인 EventImage.image_url
+    thumbnail_url: str | None       # 포스터 → 첫 번째 이미지 → None
     region: RegionRes
 
     @classmethod
@@ -76,7 +86,9 @@ class EventRes(BaseModel):
         event.region, event.images를 읽으므로 세션이 열려 있을 때 호출
         """
         today = today or today_kst()
+        # 포스터 → 첫 번째 이미지 → None 순서로 썸네일 선택
         poster = next((img for img in event.images if img.is_poster), None)
+        thumbnail = poster or (event.images[0] if event.images else None)
 
         return cls(
             event_id=event.event_id,
@@ -86,7 +98,7 @@ class EventRes(BaseModel):
             status=get_event_status(event.start_date, event.end_date, today),
             addr1=event.addr1,
             addr2=event.addr2,
-            thumbnail_url=poster.image_url if poster else None,
+            thumbnail_url=thumbnail.image_url if thumbnail else None,
             region=RegionRes.model_validate(event.region),
         )
 
@@ -145,18 +157,20 @@ class EventDetailRes(BaseModel):
     """
     event: EventRes
     info: EventInfoRes | None       # detailIntro2 이월로 아직 비어 있을 수 있음
-    images: list[EventImageRes]     # 없으면 빈 리스트
+    images: list[EventImageRes]     # 포스터 먼저, 없으면 빈 리스트
 
     @classmethod
     def from_model(cls, event: Event, today: date | None = None) -> Self:
         """
         (event, today) -> EventDetailRes
         Event 모델과 연결된 info, images로 응답 생성
+        images는 포스터를 앞으로 (나머지는 기존 순서 유지)
         """
+        images = sorted(event.images, key=lambda img: not img.is_poster)
         return cls(
             event=EventRes.from_model(event, today),
             info=EventInfoRes.model_validate(event.info) if event.info else None,
-            images=[EventImageRes.model_validate(img) for img in event.images],
+            images=[EventImageRes.model_validate(img) for img in images],
         )
 
 
@@ -172,13 +186,15 @@ class EventCreateRes(BaseModel):
 
 class EventFilterReq(PageReq):
     """
-    이벤트 목록 조회의 공통 필터 (진행 상태, 기간)
+    이벤트 목록 조회의 공통 필터 (진행 상태, 기간, 지난 행사 숨기기, 정렬)
     from_date ~ to_date와 기간이 겹치는 이벤트 조회
     EventListReq, RegionEventListReq가 상속
     """
     status: EventStatus | None = None
     from_date: date | None = None           # end_date >= from_date
     to_date: date | None = None             # start_date <= to_date
+    hide_ended: bool = False                # true면 end_date >= today만
+    sort: EventSort | None = None           # 없으면 시작일 → 제목 순
 
     @model_validator(mode="after")
     def check_period(self) -> Self:

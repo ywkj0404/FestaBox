@@ -19,6 +19,16 @@ from festa_box.models.enums import ApprovalStatus, EventSource
 # 응답 변환에 필요한 관계를 한 번에 불러오는 옵션 (이벤트마다 추가 쿼리 방지)
 WITH_REGION_AND_IMAGES = (selectinload(Event.region), selectinload(Event.images))
 
+# 목록 정렬 방식별 ORDER BY (같은 값이면 다음 컬럼, 마지막은 event_id로 순서 고정)
+# 키는 schemas.event.EventSort 값, None은 기본순
+LIST_ORDERS = {
+    None: (Event.start_date, Event.title, Event.event_id),
+    "date_asc": (Event.start_date, Event.title, Event.event_id),
+    "date_desc": (Event.start_date.desc(), Event.title, Event.event_id),
+    "title_asc": (Event.title, Event.start_date, Event.event_id),
+    "title_desc": (Event.title.desc(), Event.start_date, Event.event_id),
+}
+
 
 def list_events(
     db: Session,
@@ -30,13 +40,14 @@ def list_events(
     start_to: date | None = None,
     end_from: date | None = None,
     end_to: date | None = None,
+    sort: str | None = None,
     offset: int = 0,
     limit: int = 20,
 ) -> tuple[list[Event], int]:
     """
-    (db, approval_status, 필터, offset, limit) -> (이벤트 목록, 전체 건수)
+    (db, approval_status, 필터, sort, offset, limit) -> (이벤트 목록, 전체 건수)
     날짜 조건은 모두 경계 포함 (start_from <= start_date <= start_to 등)
-    시작일 → 제목 순으로 정렬, 지역과 이미지를 함께 불러옴
+    sort에 맞춰 정렬 (LIST_ORDERS), 지역과 이미지를 함께 불러옴
     """
     conditions = [Event.approval_status == approval_status]
     if sd_code is not None:
@@ -57,7 +68,7 @@ def list_events(
         select(Event)
         .where(*conditions)
         .options(*WITH_REGION_AND_IMAGES)
-        .order_by(Event.start_date, Event.title, Event.event_id)
+        .order_by(*LIST_ORDERS[sort])
         .offset(offset)
         .limit(limit)
     )
