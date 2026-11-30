@@ -1,0 +1,38 @@
+:root {
+  --bg-color: #FFFFFF;
+  --bg-hover: #EEEEEE;
+  --bg-highlight: #1f87ff;
+  --bg-highlight-card: #F0F7FF;
+  --border-color: #93C5FD;
+  --font-color: #0F294A;
+  --font-sub: #5B6B80;                /* 기간, 지역 등 보조 글자 */
+  --bg-empty: #E5E7EB;                /* 이미지 없음 배경 */
+
+  /* 이벤트 상태 배지 (배경 / 글자) */
+  --upcoming-bg: #E0F2FE;
+  --upcoming-fg: #0369A1;
+  --ongoing-bg: #DCFCE7;
+  --ongoing-fg: #15803D;
+  --ended-bg: #F1F5F9;
+  --ended-fg: #64748B;
+
+  --border-1: 1px solid #D9D9D9;
+  --border-radius1: 0 4px 4px 0;
+  --border-radius2: 0.5rem;
+
+  --ring: 0 0 0 1px rgba(15, 41, 74, 0.12);          /* 기본 테두리 대신 */
+  --ring-hover: 0 0 0 1px rgba(15, 41, 74, 0.24);
+  --ring-focus: 0 0 0 2px var(--border-color);
+  --shadow-card: 0 1px 3px rgba(15, 41, 74, 0.08);
+  --shadow-card-hover: 0 6px 16px rgba(15, 41, 74, 0.12);
+
+  --padding-1: 0.2rem;
+  --padding-2: 0.8rem;
+  --padding-3: 1.2rem;
+  --padding-4: 1.8rem;
+  --padding-5: 2.4rem;
+  --padding-6: 3.6rem;
+  --margin-1: 0.125rem;
+  --margin-2: 0.2rem;
+  --margin-4: 0.6rem;
+}

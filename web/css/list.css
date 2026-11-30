@@ -1,0 +1,165 @@
+/* ---- 카드 그리드 ---- */
+/* 한 줄 카드 수: ~767px 1 / 768px~ 2 / 1024px~ 3 / 1440px~ 4 */
+.event-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;        /* 모든 줄의 높이를 가장 큰 카드에 맞춤 */
+  gap: var(--padding-3);
+  padding: var(--padding-3) var(--padding-4) var(--padding-6);
+}
+
+@media (min-width: 48em) {
+  .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 64em) {
+  .event-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 90em) {
+  .event-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---- 안내 문구 (불러오는 중 / 결과 없음 / 실패) ---- */
+/* 무한 스크롤 감지 지점이기도 하므로 문구가 없어도 숨기지 않음 */
+.list-status {
+  min-height: 1px;
+  margin: 0;
+  padding: 0 var(--padding-4) var(--padding-6);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--font-sub);
+}
+
+/* ---- 카드 ---- */
+/* PC: 이미지 위, 정보 아래 */
+.event-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;           /* 이미지 모서리도 둥글게 */
+  border-radius: var(--border-radius2);
+  background-color: var(--bg-color);
+  color: var(--font-color);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+.event-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  background-color: var(--bg-highlight-card);
+}
+
+/* 이미지 틀: 3:4 고정, 넘치는 부분은 자름 */
+.event-card__thumb {
+  position: relative;
+  flex-shrink: 0;             /* 카드 높이가 바뀌어도 이미지 틀은 줄어들지 않음 */
+  aspect-ratio: 3 / 4;
+  overflow: hidden;           /* 큰 이미지가 틀을 늘리지 않게 */
+  background-color: var(--bg-empty);
+}
+
+/* 이미지는 틀 위에 겹쳐 놓아 원본 크기와 상관없이 틀에 꽉 채움 */
+.event-card__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-card__no-img {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  color: var(--font-sub);
+}
+
+/* hidden 속성이 display: flex에 덮이지 않게 */
+.event-card__no-img[hidden],
+.event-card__img[hidden] {
+  display: none;
+}
+
+.event-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--margin-2);
+  padding: var(--padding-2) var(--padding-2) var(--padding-3);
+}
+
+.event-card__title {
+  margin: var(--margin-2) 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  /* 한 줄만, 넘치면 … */
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-card__period,
+.event-card__region {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--font-sub);
+  /* 한 줄만, 넘치면 … */
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 상태 배지 ---- */
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.badge--upcoming {
+  background-color: var(--upcoming-bg);
+  color: var(--upcoming-fg);
+}
+
+.badge--ongoing {
+  background-color: var(--ongoing-bg);
+  color: var(--ongoing-fg);
+}
+
+.badge--ended {
+  background-color: var(--ended-bg);
+  color: var(--ended-fg);
+}
+
+/* ---- Mobile: 이미지 왼쪽, 정보 오른쪽 ---- */
+@media (max-width: 47.99em) {
+  .event-grid {
+    padding: var(--padding-2);
+    gap: var(--padding-2);
+  }
+
+  .event-card {
+    flex-direction: row;
+    /* 왼쪽(이미지 쪽)은 각지게, 오른쪽만 둥글게 */
+    border-radius: 0 var(--border-radius2) var(--border-radius2) 0;
+  }
+
+  .event-card__thumb {
+    width: 6.5rem;
+    align-self: flex-start;   /* 카드 높이로 늘어나지 않고 3:4 유지 */
+  }
+
+  .event-card__body {
+    min-width: 0;             /* 긴 제목이 카드 밖으로 나가지 않게 */
+    justify-content: center;
+  }
+}

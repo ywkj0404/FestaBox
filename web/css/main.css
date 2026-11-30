@@ -1,0 +1,129 @@
+.main {
+  background-color: var(--bg-color);
+  flex: 1;
+  min-width: 0;               /* 내용이 길어도 사이드바를 밀어내지 않음 */
+  overflow-y: auto;           /* 메인 영역만 스크롤 */
+}
+
+/* ---- 메인 헤더 ---- */
+.main-header {
+  position: sticky;           /* 스크롤해도 위에 고정 */
+  top: 0;
+  z-index: 10;
+  background-color: var(--bg-color);   /* 아래 카드가 비치지 않게 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;            /* 좁아지면 두 줄로 */
+  gap: var(--padding-2);
+  padding: var(--padding-5) var(--padding-4);
+  color: var(--font-color);
+}
+
+.main-header__group {
+  display: flex;
+  align-items: center;
+  gap: var(--padding-3);
+}
+
+.main-header__count strong {
+  font-weight: 700;
+}
+
+/* 조회 기간 */
+.period {
+  display: flex;
+  align-items: center;
+  gap: var(--padding-1);
+}
+
+/* ---- 셀렉트 ---- */
+.select-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.select {
+  appearance: none;                 /* 브라우저 기본 화살표 제거 */
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  padding: 0.5rem 2.25rem 0.5rem 0.875rem;   /* 오른쪽은 아이콘 자리 */
+  border: none;
+  border-radius: var(--border-radius2);
+  background-color: var(--bg-color);
+  box-shadow: var(--ring);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.select:hover {
+  box-shadow: var(--ring-hover);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+
+.select-box__icon {
+  position: absolute;
+  right: 0.5rem;
+  font-size: 1.25rem;
+  pointer-events: none;             /* 아이콘을 눌러도 셀렉트가 열리게 */
+  opacity: 0.6;
+}
+
+/* ---- 스위치 (지난 행사 숨기기) ---- */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--padding-2);
+  cursor: pointer;
+}
+
+.switch__input {
+  position: absolute;         /* 체크박스는 숨기고 track으로 표시 */
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch__track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: 1rem;
+  background-color: #CCCCCC;
+  transition: 0.2s ease;
+}
+
+/* 손잡이 */
+.switch__track::after {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background-color: var(--bg-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: 0.2s ease;
+}
+
+/* ON: 강조색 + 손잡이 오른쪽 */
+.switch__input:checked + .switch__track {
+  background-color: var(--bg-highlight);
+}
+
+.switch__input:checked + .switch__track::after {
+  transform: translateX(1rem);
+}
+
+/* 키보드 포커스 표시 */
+.switch__input:focus-visible + .switch__track {
+  outline: 2px solid var(--border-color);
+  outline-offset: 2px;
+}

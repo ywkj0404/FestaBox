@@ -1,0 +1,139 @@
+.sidebar {
+  width: 15rem;
+  height: 100%;
+  background-color: var(--bg-color);
+  display: flex;              /* 헤더 + 목록을 세로로 */
+  flex-direction: column;
+}
+
+.sidebar-header {
+  flex-shrink: 0;             /* 로고 영역은 줄어들지 않고 고정 */
+  padding: var(--padding-4) var(--padding-1);
+}
+
+.sidebar-items {
+  flex: 1;                    /* 남은 높이를 모두 차지 */
+  min-height: 0;              /* 없으면 내용만큼 늘어나 스크롤이 생기지 않음 */
+  overflow-y: auto;           /* 지역 목록만 스크롤 */
+  scrollbar-width: none;      /* Firefox, Chrome 121+ */
+}
+
+.sidebar-items::-webkit-scrollbar {
+  display: none;              /* Safari, 구버전 Chrome */
+}
+
+.sidebar-header__title {
+  display: block;
+  font-size: 2rem;
+  font-weight: bolder;
+  text-align: center;
+  color: inherit;             /* 링크 기본 파란색, 밑줄 제거 */
+  text-decoration: none;
+}
+
+.sd-item__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;          /* 이름과 버튼을 세로 중앙에 */
+  padding: var(--padding-1) var(--padding-1) var(--padding-1) var(--padding-2);
+  margin: var(--margin-1) 0;
+  transition: 0.2s ease;
+  border-radius: var(--border-radius1);
+}
+
+.sd-item__row:hover {
+  background-color: var(--bg-hover);
+}
+
+.sd-item__name {
+  flex: 1;
+}
+
+.sd-item__toggle {
+  display: flex;                /* inline → flex: baseline 틈 제거 */
+  align-items: center;
+  justify-content: center;
+}
+
+.sgg-item {
+  border-left: var(--border-1);
+  padding: var(--padding-1) var(--padding-3);
+  margin: 0 var(--margin-4);
+  border-radius: var(--border-radius1);
+}
+
+.sgg-item:hover {
+  background-color: var(--bg-hover);
+}
+
+/* ---- 선택한 지역 강조 ---- */
+/* .is-selected는 이름 버튼에 붙으므로, :has()로 그 버튼을 가진 줄 전체를 강조 */
+.sd-item__row:has(.is-selected),
+.sgg-item:has(.is-selected) {
+  background-color: var(--bg-highlight-card);
+}
+
+.sgg-item:has(.is-selected) {
+  border-left-color: var(--border-color);    /* 시군구 세로선도 강조색 */
+}
+
+.sd-item__name.is-selected,
+.sgg-item__name.is-selected {
+  font-weight: 700;
+  color: var(--font-color);
+}
+
+/* ---- 지역 목록 열기 버튼: PC에서는 숨김 ---- */
+.sidebar-header__menu {
+  display: none;
+}
+
+/* ---- Mobile: 상단 바 + 메인, 지역 목록은 ☰ 버튼으로 여닫음 ---- */
+@media (max-width: 47.99em) {
+  /* 상단 바 */
+  .sidebar {
+    position: relative;       /* 지역 목록을 상단 바 바로 아래에 띄우는 기준 */
+    z-index: 30;              /* 메인 헤더(10)보다 위 */
+    width: 100%;
+    height: auto;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-2);
+    padding: var(--padding-2) var(--padding-2);
+  }
+
+  .sidebar-header__menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--padding-1);
+    border-radius: var(--border-radius2);
+  }
+
+  .sidebar-header__title {
+    font-size: 1.25rem;
+    text-align: left;
+  }
+
+  /* 지역 목록: 기본은 닫힘, 열리면 상단 바 아래로 펼침 (목록만 스크롤) */
+  .sidebar-items {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 60vh;
+    padding-bottom: var(--padding-2);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .sidebar.is-menu-open .sidebar-items {
+    display: block;
+  }
+}
