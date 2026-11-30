@@ -54,7 +54,7 @@ function read_header_options() {
   return {
     from_year: document.getElementById("from-year").value,
     to_year: document.getElementById("to-year").value,
-    sort: document.getElementById("sort").value || undefined,   // 기본순은 보내지 않음
+    sort: document.getElementById("sort").value,
     hide_ended: document.getElementById("hide-ended").checked,
   };
 }
